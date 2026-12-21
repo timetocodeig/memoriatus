@@ -84,6 +84,18 @@ final class Store: ObservableObject {
         save()
     }
 
+    func changePassword(appID: UUID, profileID: UUID,
+                        verifier: (salt: Data, hash: Data, iterations: Int)) {
+        guard let a = vault.apps.firstIndex(where: { $0.id == appID }),
+              let p = vault.apps[a].profiles.firstIndex(where: { $0.id == profileID }) else { return }
+        vault.apps[a].profiles[p].saltBase64 = verifier.salt.base64EncodedString()
+        vault.apps[a].profiles[p].hashBase64 = verifier.hash.base64EncodedString()
+        vault.apps[a].profiles[p].iterations = verifier.iterations
+        vault.apps[a].profiles[p].streak = 0
+        vault.apps[a].profiles[p].nextDueAt = Date()
+        save()
+    }
+
     func recordResult(appID: UUID, profileID: UUID, correct: Bool) {
         guard let a = vault.apps.firstIndex(where: { $0.id == appID }),
               let p = vault.apps[a].profiles.firstIndex(where: { $0.id == profileID }) else { return }

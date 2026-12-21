@@ -12,6 +12,9 @@ struct ContentView: View {
     @State private var showAddApp = false
     @State private var addProfileApp: AppEntry? = nil
     @State private var testTarget: Store.Target? = nil
+    @State private var search = ""
+    @State private var editProfile: Store.Target? = nil
+    @State private var confirmDeleteApp: AppEntry? = nil
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,6 +27,7 @@ struct ContentView: View {
                     .background(Color.red.opacity(0.15))
             }
             if mode == .classic {
+                statsBar
                 classic
             } else {
                 PalaceView { appID, profileID in
@@ -44,6 +48,17 @@ struct ContentView: View {
         .sheet(isPresented: $showAddApp) { AddAppSheet() }
         .sheet(item: $addProfileApp) { app in AddProfileSheet(app: app) }
         .sheet(item: $testTarget) { target in TestSheet(target: target) }
+        .sheet(item: $editProfile) { target in EditProfileSheet(target: target) }
+        .confirmationDialog("Delete this app and all its profiles?",
+                            isPresented: Binding(get: { confirmDeleteApp != nil },
+                                                 set: { if !$0 { confirmDeleteApp = nil } }),
+                            titleVisibility: .visible) {
+            Button("Delete app", role: .destructive) {
+                if let app = confirmDeleteApp { store.deleteApp(app) }
+                confirmDeleteApp = nil
+            }
+            Button("Cancel", role: .cancel) { confirmDeleteApp = nil }
+        }
     }
 
     private var header: some View {
@@ -57,14 +72,44 @@ struct ContentView: View {
             .frame(width: 280)
             Spacer()
             Button("Test random") { testTarget = store.randomTarget(dueOnly: false) }
+                .keyboardShortcut("t", modifiers: .command)
                 .disabled(store.allTargets.isEmpty)
             Button("Due today (\(store.dueTargets.count))") { testTarget = store.randomTarget(dueOnly: true) }
                 .disabled(store.dueTargets.isEmpty)
             Button("+ App") { showAddApp = true }
+                .keyboardShortcut("n", modifiers: .command)
                 .buttonStyle(.borderedProminent)
         }
         .padding(16)
         .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+    }
+
+    private var statsBar: some View {
+        HStack(spacing: 18) {
+            Text("\(store.vault.apps.count) apps")
+            Text("\(store.allTargets.count) profiles")
+            Text("\(store.dueTargets.count) due today")
+            if let best = store.allTargets.map(\.profile.streak).max(), best > 0 {
+                Text("best streak \(best)")
+            }
+            Spacer()
+            TextField("Search apps and profiles", text: $search)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 240)
+        }
+        .font(.callout.weight(.semibold))
+        .foregroundColor(.secondary)
+        .padding(.horizontal, 18).padding(.vertical, 8)
+        .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+    }
+
+    private var visibleApps: [AppEntry] {
+        let q = search.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return store.vault.apps }
+        return store.vault.apps.filter { app in
+            app.name.lowercased().contains(q)
+                || app.profiles.contains { $0.name.lowercased().contains(q) || $0.email.lowercased().contains(q) }
+        }
     }
 
     private var classic: some View {
@@ -84,7 +129,7 @@ struct ContentView: View {
                     }
                     .padding(.top, 90)
                 }
-                ForEach(store.vault.apps) { app in
+                ForEach(visibleApps) { app in
                     appCard(app)
                 }
             }
@@ -117,7 +162,7 @@ struct ContentView: View {
                     if isOpen { expanded.remove(app.id) } else { expanded.insert(app.id) }
                 }
                 Menu("…") {
-                    Button("Delete app", role: .destructive) { store.deleteApp(app) }
+                    Button("Delete app", role: .destructive) { confirmDeleteApp = app }
                 }
                 .frame(width: 44)
             }
@@ -146,6 +191,9 @@ struct ContentView: View {
                         .buttonStyle(.borderedProminent)
                         .tint(color)
                         Menu("…") {
+                            Button("Change password") {
+                                editProfile = Store.Target(app: app, profile: profile)
+                            }
                             Button("Delete profile", role: .destructive) {
                                 store.deleteProfile(appID: app.id, profileID: profile.id)
                             }
@@ -315,6 +363,50 @@ struct TestSheet: View {
             answer = ""
             result = nil
             focused = true
+        }
+    }
+}
+
+
+struct EditProfileSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) var dismiss
+    let target: Store.Target
+    @State private var password = ""
+    @State private var confirm = ""
+    @State private var saving = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("New password for \(target.profile.name)").font(.title2.weight(.bold))
+            Text("Use this after resetting the password at \(target.app.name). The streak resets, since it is a new password to learn.")
+                .font(.callout).foregroundColor(.secondary)
+            SecureField("New password", text: $password).textFieldStyle(.roundedBorder)
+            SecureField("New password again", text: $confirm).textFieldStyle(.roundedBorder)
+            if !confirm.isEmpty && password != confirm {
+                Text("Passwords do not match.").foregroundColor(.red).font(.callout)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }
+                Button(saving ? "Hashing…" : "Save") { save() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(password.isEmpty || password != confirm || saving)
+            }
+        }
+        .padding(22)
+        .frame(width: 420)
+    }
+
+    private func save() {
+        saving = true
+        let p = password, appID = target.app.id, profileID = target.profile.id
+        Task.detached(priority: .userInitiated) {
+            let verifier = PasswordHash.makeVerifier(password: p)
+            await MainActor.run {
+                store.changePassword(appID: appID, profileID: profileID, verifier: verifier)
+                dismiss()
+            }
         }
     }
 }

@@ -49,12 +49,13 @@ if [ -f assets/icon.png.b64 ]; then
 fi
 
 ARCH="$(uname -m)"
-swiftc -O \
+swiftc -O -whole-module-optimization -Xlinker -dead_strip \
     -target "$ARCH-apple-macos13.0" \
     -framework SwiftUI -framework SceneKit -framework AppKit \
     -framework CryptoKit -framework Security \
     Sources/*.swift \
     -o "$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME"
+strip -x "$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME" || true
 
 if [ -n "${MEMORIATUS_SIGN_IDENTITY:-}" ]; then
     # Developer ID signing with hardened runtime, ready for notarization.
@@ -68,6 +69,27 @@ echo "Running self-test..."
 "$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME" --self-test
 codesign --verify --deep --strict "$BUILD_DIR/$APP_NAME.app"
 echo "Self-test and signature check passed."
+
+if [ "${CI:-}" = "true" ]; then
+    echo "Launch test: timing cold start..."
+    START=$(date +%s)
+    open "$BUILD_DIR/$APP_NAME.app"
+    for i in $(seq 1 30); do
+        if pgrep -x "$APP_NAME" >/dev/null; then break; fi
+        sleep 1
+    done
+    if ! pgrep -x "$APP_NAME" >/dev/null; then
+        echo "LAUNCH TEST FAILED: process never appeared"
+        exit 1
+    fi
+    sleep 3
+    if ! pgrep -x "$APP_NAME" >/dev/null; then
+        echo "LAUNCH TEST FAILED: process died within 3 seconds"
+        exit 1
+    fi
+    echo "Launch test passed: running after $(( $(date +%s) - START ))s"
+    pkill -x "$APP_NAME" || true
+fi
 
 mkdir -p "$(dirname "$DEST")"
 rm -rf "$DEST"
