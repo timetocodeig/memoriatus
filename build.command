@@ -46,6 +46,11 @@ else
     codesign --force --deep --sign - "$BUILD_DIR/$APP_NAME.app"
 fi
 
+echo "Running self-test..."
+"$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME" --self-test
+codesign --verify --deep --strict "$BUILD_DIR/$APP_NAME.app"
+echo "Self-test and signature check passed."
+
 mkdir -p "$(dirname "$DEST")"
 rm -rf "$DEST"
 cp -R "$BUILD_DIR/$APP_NAME.app" "$DEST"
