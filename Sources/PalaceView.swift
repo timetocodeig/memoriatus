@@ -214,8 +214,8 @@ final class PalaceSCNView: SCNView {
         strip.eulerAngles.x = -.pi / 2
         strip.position = SCNVector3(0, 0.01, -alleyLength / 2 + 8)
         let stripMat = SCNMaterial()
-        stripMat.diffuse.contents = NSColor.cyan
-        stripMat.emission.contents = NSColor.cyan
+        stripMat.diffuse.contents = NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
+        stripMat.emission.contents = NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
         stripMat.emission.intensity = 0.7
         strip.geometry?.materials = [stripMat]
         scene.rootNode.addChildNode(strip)
@@ -252,7 +252,7 @@ final class PalaceSCNView: SCNView {
         endMat.diffuse.contents = NSColor(red: 0.08, green: 0.09, blue: 0.14, alpha: 1)
         end.geometry?.materials = [endMat]
         scene.rootNode.addChildNode(end)
-        let endSign = makeSign(text: "MEMORIATUS", color: .magenta, width: 7, height: 1.5)
+        let endSign = makeSign(text: "MEMORIATUS", color: NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1), width: 7, height: 1.5)
         endSign.position = SCNVector3(0, 6, -alleyLength - 2.8)
         scene.rootNode.addChildNode(endSign)
     }
@@ -286,6 +286,27 @@ final class PalaceSCNView: SCNView {
         sign.position = SCNVector3(side * 4.55, 4.1, z)
         sign.eulerAngles.y = side < 0 ? .pi / 2 : -.pi / 2
         scene.rootNode.addChildNode(sign)
+
+        let eave = SCNNode(geometry: SCNBox(width: 6.4, height: 0.16, length: 1.5, chamferRadius: 0.04))
+        eave.position = SCNVector3(side * 4.35, 5.05, z)
+        eave.eulerAngles.z = side * 0.22
+        let eaveMat = SCNMaterial()
+        eaveMat.diffuse.contents = NSColor(red: 0.55, green: 0.10, blue: 0.09, alpha: 1)
+        eaveMat.emission.contents = NSColor(red: 0.92, green: 0.16, blue: 0.14, alpha: 1)
+        eaveMat.emission.intensity = 0.22
+        eave.geometry?.materials = [eaveMat]
+        scene.rootNode.addChildNode(eave)
+        for tipSide in [-1, 1] as [CGFloat] {
+            let tip = SCNNode(geometry: SCNCone(topRadius: 0, bottomRadius: 0.16, height: 0.85))
+            tip.position = SCNVector3(side * 4.35, 5.35, z + tipSide * 3.15)
+            tip.eulerAngles.x = tipSide * 0.7
+            let tipMat = SCNMaterial()
+            tipMat.diffuse.contents = NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
+            tipMat.emission.contents = NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
+            tipMat.emission.intensity = 0.7
+            tip.geometry?.materials = [tipMat]
+            scene.rootNode.addChildNode(tip)
+        }
 
         let light = SCNNode()
         light.light = SCNLight()
@@ -365,7 +386,7 @@ final class PalaceSCNView: SCNView {
     }
 
     private func addLanterns(to scene: SCNScene) {
-        let colors: [NSColor] = [.systemPink, .cyan, .systemOrange, .systemTeal, .magenta]
+        let colors: [NSColor] = [NSColor(red: 0.92, green: 0.16, blue: 0.14, alpha: 1), NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1), NSColor(red: 0.92, green: 0.16, blue: 0.14, alpha: 1), NSColor(red: 0.98, green: 0.50, blue: 0.12, alpha: 1)]
         var z: CGFloat = 4
         var row = 0
         while z > -alleyLength - 6 {

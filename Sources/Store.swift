@@ -138,15 +138,16 @@ final class Store: ObservableObject {
 }
 
 enum Palette {
+    // Imperial palette: vermilion, gold, jade, lapis, plum.
     static let colors: [Color] = [
-        Color(red: 1.00, green: 0.42, blue: 0.42),
-        Color(red: 1.00, green: 0.76, blue: 0.30),
-        Color(red: 0.45, green: 0.85, blue: 0.45),
-        Color(red: 0.35, green: 0.75, blue: 1.00),
-        Color(red: 0.72, green: 0.55, blue: 1.00),
-        Color(red: 1.00, green: 0.55, blue: 0.85),
-        Color(red: 0.40, green: 0.90, blue: 0.85),
-        Color(red: 1.00, green: 0.62, blue: 0.35)
+        Color(red: 0.92, green: 0.16, blue: 0.14),
+        Color(red: 0.98, green: 0.78, blue: 0.28),
+        Color(red: 0.16, green: 0.72, blue: 0.55),
+        Color(red: 0.20, green: 0.45, blue: 0.95),
+        Color(red: 0.98, green: 0.50, blue: 0.12),
+        Color(red: 0.78, green: 0.22, blue: 0.55),
+        Color(red: 0.85, green: 0.72, blue: 0.38),
+        Color(red: 0.55, green: 0.25, blue: 0.85)
     ]
     static var count: Int { colors.count }
     static func color(_ index: Int) -> Color { colors[((index % count) + count) % count] }
