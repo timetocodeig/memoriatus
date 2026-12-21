@@ -42,7 +42,8 @@ profile; Memoriatus cannot recover it for you, by design.
 ## Install (no building)
 
 Every push builds the app on GitHub Actions and publishes
-`Memoriatus.dmg` to the latest release. Download the DMG, open it, and
+`Memoriatus.dmg` to the [latest release](https://github.com/timetocodeig/memoriatus/releases/latest).
+Download the DMG, open it, and
 drag `Memoriatus` into the Applications folder shown next to it.
 First launch: right-click the app and choose **Open** (it is ad-hoc
 signed, not notarized, so macOS asks once). No commands needed.
