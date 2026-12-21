@@ -114,6 +114,9 @@ struct ContentView: View {
         .foregroundColor(Color(red: 0.85, green: 0.78, blue: 0.62))
         .padding(.horizontal, 18).padding(.vertical, 8)
         .background(Color(red: 0.045, green: 0.035, blue: 0.04))
+        .overlay(alignment: .bottom) {
+            Color(red: 0.98, green: 0.78, blue: 0.28).opacity(0.35).frame(height: 1)
+        }
     }
 
     private var visibleApps: [AppEntry] {
@@ -168,7 +171,7 @@ struct ContentView: View {
                     Text("\(due) due")
                         .font(.caption.weight(.bold))
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(color.opacity(0.35))
+                        .background(Color(red: 0.92, green: 0.16, blue: 0.14)).foregroundColor(.white)
                         .clipShape(Capsule())
                 }
                 Spacer()
@@ -235,7 +238,7 @@ struct AddAppSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Add an app").font(.title2.weight(.bold))
+            Text("Add an app").font(.system(size: 24, weight: .black, design: .serif)).foregroundColor(.white)
             TextField("App or site name, e.g. GitHub", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(save)
@@ -274,7 +277,7 @@ struct AddProfileSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("New profile in \(app.name)").font(.title2.weight(.bold))
+            Text("New profile in \(app.name)").font(.system(size: 24, weight: .black, design: .serif)).foregroundColor(.white)
             TextField("Profile name", text: $name).textFieldStyle(.roundedBorder)
             TextField("Email or username (optional)", text: $email).textFieldStyle(.roundedBorder)
             SecureField("Password", text: $password).textFieldStyle(.roundedBorder)
@@ -323,7 +326,7 @@ struct TestSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             Circle().fill(Palette.color(target.app.colorIndex)).frame(width: 44, height: 44)
-            Text(target.app.name).font(.title.weight(.black))
+            Text(target.app.name).font(.system(size: 32, weight: .black, design: .serif)).foregroundColor(.white)
             Text(target.profile.name).font(.title3)
             if !target.profile.email.isEmpty {
                 Text(target.profile.email).foregroundColor(Color(red: 0.85, green: 0.78, blue: 0.62))

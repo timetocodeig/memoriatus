@@ -335,7 +335,7 @@ final class PalaceSCNView: SCNView {
             let slab = SCNNode(geometry: SCNBox(width: 1.5, height: 2.7, length: 0.12, chamferRadius: 0.03))
             slab.position = SCNVector3(0, 1.35, 0)
             let slabMat = SCNMaterial()
-            slabMat.diffuse.contents = NSColor(red: 0.16, green: 0.15, blue: 0.2, alpha: 1)
+            slabMat.diffuse.contents = NSColor(red: 0.42, green: 0.07, blue: 0.07, alpha: 1)
             slabMat.emission.contents = neon
             slabMat.emission.intensity = profile.isDue ? 0.34 : 0.10
             slab.geometry?.materials = [slabMat]
@@ -344,8 +344,8 @@ final class PalaceSCNView: SCNView {
             let frame = SCNNode(geometry: SCNBox(width: 1.72, height: 0.14, length: 0.16, chamferRadius: 0))
             frame.position = SCNVector3(0, 2.78, 0)
             let frameMat = SCNMaterial()
-            frameMat.diffuse.contents = neon
-            frameMat.emission.contents = neon
+            frameMat.diffuse.contents = NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
+            frameMat.emission.contents = NSColor(red: 0.98, green: 0.78, blue: 0.28, alpha: 1)
             frameMat.emission.intensity = 0.9
             frame.geometry?.materials = [frameMat]
             door.addChildNode(frame)
