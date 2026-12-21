@@ -5,6 +5,7 @@ import SwiftUI
 final class Store: ObservableObject {
     @Published var vault = Vault()
     @Published var loadError: String? = nil
+    @Published var isLoaded = false
 
     private var vaultURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -13,25 +14,39 @@ final class Store: ObservableObject {
         return dir.appendingPathComponent("vault.bin")
     }
 
-    init() { load() }
+    // Deliberately empty: the window must appear before any Keychain or
+    // disk work. loadIfNeeded() runs after the first frame.
+    init() {}
 
-    func load() {
+    func loadIfNeeded() {
+        guard !isLoaded else { return }
         let url = vaultURL
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        do {
-            let combined = try Data(contentsOf: url)
-            let plain = try VaultCrypto.decrypt(combined)
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .iso8601
-            vault = try decoder.decode(Vault.self, from: plain)
-        } catch {
-            // Never overwrite a vault we could not read.
-            loadError = "Your vault could not be decrypted on this Mac. Nothing was changed. (\(error.localizedDescription))"
+        Task.detached(priority: .userInitiated) { [weak self] in
+            var loaded: Vault? = nil
+            var error: String? = nil
+            if FileManager.default.fileExists(atPath: url.path) {
+                do {
+                    let combined = try Data(contentsOf: url)
+                    let plain = try VaultCrypto.decrypt(combined)
+                    let decoder = JSONDecoder()
+                    decoder.dateDecodingStrategy = .iso8601
+                    loaded = try decoder.decode(Vault.self, from: plain)
+                } catch {
+                    // Never overwrite a vault we could not read.
+                    error = "Your vault could not be decrypted on this Mac. Nothing was changed. (\(error.localizedDescription))"
+                }
+            }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                if let loaded { self.vault = loaded }
+                self.loadError = error
+                self.isLoaded = true
+            }
         }
     }
 
     func save() {
-        guard loadError == nil else { return }
+        guard loadError == nil, isLoaded else { return }
         do {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601

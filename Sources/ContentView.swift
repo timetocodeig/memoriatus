@@ -46,6 +46,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 860, minHeight: 600)
         .preferredColorScheme(.dark)
+        .onAppear { store.loadIfNeeded() }
         .background(Color(red: 0.045, green: 0.035, blue: 0.04))
         .sheet(isPresented: $showAddApp) { AddAppSheet() }
         .sheet(item: $addProfileApp) { app in AddProfileSheet(app: app) }
