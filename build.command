@@ -1,0 +1,49 @@
+#!/bin/bash
+# Builds Memoriatus.app and installs it into ~/Applications.
+# Double-click this file in Finder, or run: bash build.command
+set -euo pipefail
+cd "$(dirname "$0")"
+
+APP_NAME="Memoriatus"
+DEST="$HOME/Applications/$APP_NAME.app"
+BUILD_DIR="$(mktemp -d)"
+trap 'rm -rf "$BUILD_DIR"' EXIT
+
+echo "Building $APP_NAME..."
+mkdir -p "$BUILD_DIR/$APP_NAME.app/Contents/MacOS" "$BUILD_DIR/$APP_NAME.app/Contents/Resources"
+
+cat > "$BUILD_DIR/$APP_NAME.app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Memoriatus</string>
+    <key>CFBundleDisplayName</key><string>Memoriatus</string>
+    <key>CFBundleIdentifier</key><string>com.memoriatus.app</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleExecutable</key><string>Memoriatus</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>
+PLIST
+
+ARCH="$(uname -m)"
+swiftc -O \
+    -target "$ARCH-apple-macos13.0" \
+    -framework SwiftUI -framework SceneKit -framework AppKit \
+    -framework CryptoKit -framework Security \
+    Sources/*.swift \
+    -o "$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME"
+
+codesign --force --deep --sign - "$BUILD_DIR/$APP_NAME.app"
+
+mkdir -p "$HOME/Applications"
+rm -rf "$DEST"
+cp -R "$BUILD_DIR/$APP_NAME.app" "$DEST"
+
+echo "Installed: $DEST"
+echo "Opening it now..."
+open "$DEST"

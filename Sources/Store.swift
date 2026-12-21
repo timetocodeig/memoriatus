@@ -1,0 +1,141 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+final class Store: ObservableObject {
+    @Published var vault = Vault()
+    @Published var loadError: String? = nil
+
+    private var vaultURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("Memoriatus", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("vault.bin")
+    }
+
+    init() { load() }
+
+    func load() {
+        let url = vaultURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            let combined = try Data(contentsOf: url)
+            let plain = try VaultCrypto.decrypt(combined)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            vault = try decoder.decode(Vault.self, from: plain)
+        } catch {
+            // Never overwrite a vault we could not read.
+            loadError = "Your vault could not be decrypted on this Mac. Nothing was changed. (\(error.localizedDescription))"
+        }
+    }
+
+    func save() {
+        guard loadError == nil else { return }
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.sortedKeys]
+            let plain = try encoder.encode(vault)
+            let combined = try VaultCrypto.encrypt(plain)
+            let url = vaultURL
+            if FileManager.default.fileExists(atPath: url.path) {
+                let backup = url.appendingPathExtension("bak")
+                try? FileManager.default.removeItem(at: backup)
+                try? FileManager.default.copyItem(at: url, to: backup)
+            }
+            try combined.write(to: url, options: [.atomic])
+        } catch {
+            loadError = "Saving failed: \(error.localizedDescription)"
+        }
+    }
+
+    // MARK: - Apps and profiles
+
+    func addApp(name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        vault.apps.append(AppEntry(name: trimmed, colorIndex: vault.apps.count % Palette.count))
+        save()
+    }
+
+    func deleteApp(_ app: AppEntry) {
+        vault.apps.removeAll { $0.id == app.id }
+        save()
+    }
+
+    func addProfile(appID: UUID, name: String, email: String,
+                    verifier: (salt: Data, hash: Data, iterations: Int)) {
+        guard let idx = vault.apps.firstIndex(where: { $0.id == appID }) else { return }
+        let profile = Profile(
+            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+            saltBase64: verifier.salt.base64EncodedString(),
+            hashBase64: verifier.hash.base64EncodedString(),
+            iterations: verifier.iterations
+        )
+        vault.apps[idx].profiles.append(profile)
+        save()
+    }
+
+    func deleteProfile(appID: UUID, profileID: UUID) {
+        guard let idx = vault.apps.firstIndex(where: { $0.id == appID }) else { return }
+        vault.apps[idx].profiles.removeAll { $0.id == profileID }
+        save()
+    }
+
+    func recordResult(appID: UUID, profileID: UUID, correct: Bool) {
+        guard let a = vault.apps.firstIndex(where: { $0.id == appID }),
+              let p = vault.apps[a].profiles.firstIndex(where: { $0.id == profileID }) else { return }
+        vault.apps[a].profiles[p].attempts += 1
+        vault.apps[a].profiles[p].lastTestedAt = Date()
+        if correct {
+            vault.apps[a].profiles[p].correct += 1
+            vault.apps[a].profiles[p].streak += 1
+        } else {
+            vault.apps[a].profiles[p].streak = 0
+        }
+        vault.apps[a].profiles[p].nextDueAt = Spacing.nextDue(streak: vault.apps[a].profiles[p].streak)
+        save()
+    }
+
+    // MARK: - Queries
+
+    struct Target: Identifiable, Hashable {
+        var app: AppEntry
+        var profile: Profile
+        var id: UUID { profile.id }
+    }
+
+    var allTargets: [Target] {
+        vault.apps.flatMap { app in app.profiles.map { Target(app: app, profile: $0) } }
+    }
+
+    var dueTargets: [Target] { allTargets.filter { $0.profile.isDue } }
+
+    func randomTarget(dueOnly: Bool) -> Target? {
+        let pool = dueOnly && !dueTargets.isEmpty ? dueTargets : allTargets
+        return pool.randomElement()
+    }
+
+    func target(appID: UUID, profileID: UUID) -> Target? {
+        guard let app = vault.apps.first(where: { $0.id == appID }),
+              let profile = app.profiles.first(where: { $0.id == profileID }) else { return nil }
+        return Target(app: app, profile: profile)
+    }
+}
+
+enum Palette {
+    static let colors: [Color] = [
+        Color(red: 1.00, green: 0.42, blue: 0.42),
+        Color(red: 1.00, green: 0.76, blue: 0.30),
+        Color(red: 0.45, green: 0.85, blue: 0.45),
+        Color(red: 0.35, green: 0.75, blue: 1.00),
+        Color(red: 0.72, green: 0.55, blue: 1.00),
+        Color(red: 1.00, green: 0.55, blue: 0.85),
+        Color(red: 0.40, green: 0.90, blue: 0.85),
+        Color(red: 1.00, green: 0.62, blue: 0.35)
+    ]
+    static var count: Int { colors.count }
+    static func color(_ index: Int) -> Color { colors[((index % count) + count) % count] }
+}
