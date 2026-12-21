@@ -373,7 +373,7 @@ final class PalaceSCNView: SCNView {
         rain.particleLifeSpan = 0.9
         rain.particleVelocity = 11
         rain.particleVelocityVariation = 2
-        rain.emissionDirection = SCNVector3(0.12, -1, 0)
+        rain.emittingDirection = SCNVector3(0.12, -1, 0)
         rain.spreadingAngle = 4
         rain.particleSize = 0.012
         rain.particleColor = NSColor(red: 0.65, green: 0.85, blue: 1.0, alpha: 0.55)
