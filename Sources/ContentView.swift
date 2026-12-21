@@ -45,8 +45,8 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 860, minHeight: 600)
-        .preferredColorScheme(.light)
-        .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+        .preferredColorScheme(.dark)
+        .background(Color(red: 0.05, green: 0.05, blue: 0.13))
         .sheet(isPresented: $showAddApp) { AddAppSheet() }
         .sheet(item: $addProfileApp) { app in AddProfileSheet(app: app) }
         .sheet(item: $testTarget) { target in TestSheet(target: target) }
@@ -66,8 +66,12 @@ struct ContentView: View {
     private var header: some View {
         HStack(spacing: 16) {
             Text("Memoriatus")
-                .font(.system(size: 34, weight: .black, design: .rounded))
-                .foregroundColor(Color(red: 0.09, green: 0.09, blue: 0.20))
+                .font(.system(size: 36, weight: .black, design: .rounded))
+                .foregroundStyle(LinearGradient(
+                    colors: [Color(red: 1.0, green: 0.35, blue: 0.90),
+                             Color(red: 0.25, green: 0.90, blue: 1.0)],
+                    startPoint: .leading, endPoint: .trailing))
+                .shadow(color: Color(red: 1.0, green: 0.35, blue: 0.90).opacity(0.65), radius: 12)
             Picker("", selection: $mode) {
                 ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -84,7 +88,7 @@ struct ContentView: View {
                 .buttonStyle(.borderedProminent)
         }
         .padding(16)
-        .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+        .background(Color(red: 0.05, green: 0.05, blue: 0.13))
         .overlay(alignment: .bottom) {
             LinearGradient(colors: [Color(red: 1.0, green: 0.25, blue: 0.85),
                                     Color(red: 0.15, green: 0.85, blue: 0.95)],
@@ -107,9 +111,9 @@ struct ContentView: View {
                 .frame(width: 240)
         }
         .font(.callout.weight(.semibold))
-        .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+        .foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
         .padding(.horizontal, 18).padding(.vertical, 8)
-        .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+        .background(Color(red: 0.05, green: 0.05, blue: 0.13))
     }
 
     private var visibleApps: [AppEntry] {
@@ -130,7 +134,7 @@ struct ContentView: View {
                             .font(.title2.weight(.bold))
                         Text("Add an app, add a profile with its password, then come back and prove you remember it. The password itself is never stored, only a hash that can check your answer.")
                             .multilineTextAlignment(.center)
-                            .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                            .foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
                             .frame(maxWidth: 480)
                         Button("Add your first app") { showAddApp = true }
                             .buttonStyle(.borderedProminent)
@@ -146,7 +150,7 @@ struct ContentView: View {
             .frame(maxWidth: 780)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+        .background(Color(red: 0.05, green: 0.05, blue: 0.13))
     }
 
     private func appCard(_ app: AppEntry) -> some View {
@@ -156,9 +160,9 @@ struct ContentView: View {
             HStack(spacing: 12) {
                 Circle().fill(color).frame(width: 26, height: 26)
                     .overlay(Circle().stroke(.black.opacity(0.15), lineWidth: 1))
-                Text(app.name).font(.title3.weight(.bold)).foregroundColor(Color(red: 0.09, green: 0.09, blue: 0.20))
+                Text(app.name).font(.title3.weight(.bold)).foregroundColor(Color.white)
                 Text("\(app.profiles.count) profile\(app.profiles.count == 1 ? "" : "s")")
-                    .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                    .foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
                 let due = app.profiles.filter { $0.isDue }.count
                 if due > 0 {
                     Text("\(due) due")
@@ -182,20 +186,20 @@ struct ContentView: View {
                 Divider()
                 if app.profiles.isEmpty {
                     Text("No profiles yet. Add one and set its password.")
-                        .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                        .foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
                         .padding(14)
                 }
                 ForEach(app.profiles) { profile in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(profile.name).font(.body.weight(.semibold)).foregroundColor(Color(red: 0.09, green: 0.09, blue: 0.20))
+                            Text(profile.name).font(.body.weight(.semibold)).foregroundColor(Color.white)
                             if !profile.email.isEmpty {
-                                Text(profile.email).font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                                Text(profile.email).font(.callout).foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
                             }
                         }
                         Spacer()
                         Text("streak \(profile.streak) · \(profile.dueLabel)")
-                            .font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                            .font(.callout).foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
                         Button("Test me") {
                             testTarget = Store.Target(app: app, profile: profile)
                         }
@@ -216,11 +220,11 @@ struct ContentView: View {
                 }
             }
         }
-        .background(.white)
+        .background(Color(red: 0.09, green: 0.09, blue: 0.20))
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .overlay(RoundedRectangle(cornerRadius: 18)
-            .stroke(Color(red: 0.09, green: 0.09, blue: 0.20), lineWidth: 2.5))
-        .shadow(color: color, radius: 0, x: 5, y: 5)
+            .stroke(color, lineWidth: 2.5))
+        .shadow(color: color.opacity(0.75), radius: 14, x: 0, y: 0)
     }
 }
 
@@ -279,7 +283,7 @@ struct AddProfileSheet: View {
                 Text("Passwords do not match.").foregroundColor(.red).font(.callout)
             }
             Text("Only a salted hash is stored. Memoriatus can check your memory later, but it can never show you this password. If you forget it for good, reset it at \(app.name) and update the profile by deleting and re-adding it.")
-                .font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                .font(.callout).foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }
@@ -322,10 +326,10 @@ struct TestSheet: View {
             Text(target.app.name).font(.title.weight(.black))
             Text(target.profile.name).font(.title3)
             if !target.profile.email.isEmpty {
-                Text(target.profile.email).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                Text(target.profile.email).foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
             }
             Text("Type the password from memory.")
-                .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                .foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
             SecureField("Password", text: $answer)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 320)
@@ -392,7 +396,7 @@ struct EditProfileSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("New password for \(target.profile.name)").font(.title2.weight(.bold))
             Text("Use this after resetting the password at \(target.app.name). The streak resets, since it is a new password to learn.")
-                .font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
+                .font(.callout).foregroundColor(Color(red: 0.72, green: 0.76, blue: 0.92))
             SecureField("New password", text: $password).textFieldStyle(.roundedBorder)
             SecureField("New password again", text: $confirm).textFieldStyle(.roundedBorder)
             if !confirm.isEmpty && password != confirm {

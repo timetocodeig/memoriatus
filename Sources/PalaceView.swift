@@ -39,6 +39,7 @@ final class PalaceSCNView: SCNView {
     private var signature = ""
     private var alleyLength: CGFloat = 40
     private var dragDistance: CGFloat = 0
+    private var bobPhase: CGFloat = 0
 
     override var acceptsFirstResponder: Bool { true }
 
@@ -127,7 +128,8 @@ final class PalaceSCNView: SCNView {
         if keys.contains("a") { move = add(move, scale(right, -speed * dt)) }
         var pos = add(cameraNode.position, move)
         pos.x = max(-3.1, min(3.1, pos.x))
-        pos.y = 1.7
+        bobPhase += dt * (keys.contains("shift") ? 13 : 9)
+        pos.y = 1.7 + sin(bobPhase) * 0.045
         pos.z = max(-alleyLength, min(9, pos.z))
         cameraNode.position = pos
     }
@@ -179,6 +181,8 @@ final class PalaceSCNView: SCNView {
 
         alleyLength = CGFloat(max(apps.count, 3)) * 13 + 16
         addGround(to: scene)
+        addRain(to: scene)
+        addLanterns(to: scene)
         addBackdropBuildings(to: scene)
 
         if apps.isEmpty {
@@ -342,6 +346,54 @@ final class PalaceSCNView: SCNView {
         }
     }
 
+    private func addRain(to scene: SCNScene) {
+        let rain = SCNParticleSystem()
+        rain.birthRate = 900
+        rain.particleLifeSpan = 0.9
+        rain.particleVelocity = 11
+        rain.particleVelocityVariation = 2
+        rain.emissionDirection = SCNVector3(0.12, -1, 0)
+        rain.spreadingAngle = 4
+        rain.particleSize = 0.012
+        rain.particleColor = NSColor(red: 0.65, green: 0.85, blue: 1.0, alpha: 0.55)
+        rain.emitterShape = SCNBox(width: 11, height: 0.5, length: alleyLength + 26, chamferRadius: 0)
+        rain.isAffectedByGravity = false
+        let node = SCNNode()
+        node.position = SCNVector3(0, 11, -alleyLength / 2 + 8)
+        node.addParticleSystem(rain)
+        scene.rootNode.addChildNode(node)
+    }
+
+    private func addLanterns(to scene: SCNScene) {
+        let colors: [NSColor] = [.systemPink, .cyan, .systemOrange, .systemTeal, .magenta]
+        var z: CGFloat = 4
+        var row = 0
+        while z > -alleyLength - 6 {
+            for i in 0..<7 {
+                let t = CGFloat(i) / 6
+                let x = -4.4 + t * 8.8
+                let sag = sin(t * .pi) * 0.85
+                let lantern = SCNNode(geometry: SCNSphere(radius: 0.17))
+                lantern.position = SCNVector3(x, 6.4 - sag, z)
+                let color = colors[(row + i) % colors.count]
+                let mat = SCNMaterial()
+                mat.diffuse.contents = color
+                mat.emission.contents = color
+                mat.emission.intensity = 1.15
+                lantern.geometry?.materials = [mat]
+                let sway = SCNAction.sequence([
+                    SCNAction.moveBy(x: 0.07, y: 0, z: 0, duration: 1.6 + Double(i) * 0.13),
+                    SCNAction.moveBy(x: -0.07, y: 0, z: 0, duration: 1.6 + Double(i) * 0.13)
+                ])
+                sway.timingMode = .easeInEaseOut
+                lantern.runAction(SCNAction.repeatForever(sway))
+                scene.rootNode.addChildNode(lantern)
+            }
+            z -= 9
+            row += 1
+        }
+    }
+
     private func neonColor(_ index: Int) -> NSColor {
         let colors: [NSColor] = [.systemPink, .systemOrange, .systemGreen, .cyan,
                                  .systemPurple, .magenta, .systemTeal, .yellow]
@@ -357,6 +409,17 @@ final class PalaceSCNView: SCNView {
         mat.emission.intensity = 0.85
         mat.isDoubleSided = true
         node.geometry?.materials = [mat]
+        if text.count % 3 == 0 {
+            let flicker = SCNAction.sequence([
+                SCNAction.fadeOpacity(to: 0.72, duration: 0.05),
+                SCNAction.fadeOpacity(to: 1.0, duration: 0.07),
+                SCNAction.wait(duration: 2.8),
+                SCNAction.fadeOpacity(to: 0.85, duration: 0.04),
+                SCNAction.fadeOpacity(to: 1.0, duration: 0.05),
+                SCNAction.wait(duration: 4.1)
+            ])
+            node.runAction(SCNAction.repeatForever(flicker))
+        }
         return node
     }
 
