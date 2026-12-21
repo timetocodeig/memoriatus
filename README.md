@@ -39,7 +39,15 @@ the app and guess at profiles, same as any unlocked password manager.
 If you forget a password for good, reset it at the service and re-add the
 profile; Memoriatus cannot recover it for you, by design.
 
-## Build
+## Install (no building)
+
+Every push builds the app on GitHub Actions and publishes
+`Memoriatus.dmg` to the latest release. Download the DMG, open it, and
+drag `Memoriatus` into the Applications folder shown next to it.
+First launch: right-click the app and choose **Open** (it is ad-hoc
+signed, not notarized, so macOS asks once). No commands needed.
+
+## Build from source
 
 Requires Xcode Command Line Tools (`xcode-select --install`).
 

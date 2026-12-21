@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 APP_NAME="Memoriatus"
-DEST="$HOME/Applications/$APP_NAME.app"
+DEST="${MEMORIATUS_DEST:-$HOME/Applications/$APP_NAME.app}"
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 
@@ -40,10 +40,12 @@ swiftc -O \
 
 codesign --force --deep --sign - "$BUILD_DIR/$APP_NAME.app"
 
-mkdir -p "$HOME/Applications"
+mkdir -p "$(dirname "$DEST")"
 rm -rf "$DEST"
 cp -R "$BUILD_DIR/$APP_NAME.app" "$DEST"
 
 echo "Installed: $DEST"
-echo "Opening it now..."
-open "$DEST"
+if [ "${MEMORIATUS_NO_OPEN:-0}" != "1" ]; then
+    echo "Opening it now..."
+    open "$DEST"
+fi
