@@ -1,0 +1,49 @@
+name: Build Memoriatus.app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile and bundle
+        env:
+          MEMORIATUS_DEST: ${{ github.workspace }}/dist/Memoriatus.app
+          MEMORIATUS_NO_OPEN: "1"
+        run: bash build.command
+
+      - name: Make DMG
+        run: |
+          mkdir -p dmg-staging
+          cp -R dist/Memoriatus.app dmg-staging/
+          ln -s /Applications dmg-staging/Applications
+          hdiutil create -volname Memoriatus -srcfolder dmg-staging \
+            -ov -format UDZO Memoriatus.dmg
+          ls -lh Memoriatus.dmg
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Memoriatus.dmg
+          path: Memoriatus.dmg
+          if-no-files-found: error
+
+      - name: Publish DMG to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 Memoriatus.dmg --clobber
+          else
+            gh release create v0.1.0 Memoriatus.dmg \
+              --title "Memoriatus v0.1.0" \
+              --notes "Download Memoriatus.dmg, open it, drag Memoriatus into Applications. First launch: right-click the app and choose Open."
+          fi
