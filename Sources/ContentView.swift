@@ -45,6 +45,8 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 860, minHeight: 600)
+        .preferredColorScheme(.light)
+        .background(Color(red: 1.0, green: 0.98, blue: 0.92))
         .sheet(isPresented: $showAddApp) { AddAppSheet() }
         .sheet(item: $addProfileApp) { app in AddProfileSheet(app: app) }
         .sheet(item: $testTarget) { target in TestSheet(target: target) }
@@ -64,7 +66,8 @@ struct ContentView: View {
     private var header: some View {
         HStack(spacing: 16) {
             Text("Memoriatus")
-                .font(.system(size: 30, weight: .black, design: .rounded))
+                .font(.system(size: 34, weight: .black, design: .rounded))
+                .foregroundColor(Color(red: 0.09, green: 0.09, blue: 0.20))
             Picker("", selection: $mode) {
                 ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -82,6 +85,12 @@ struct ContentView: View {
         }
         .padding(16)
         .background(Color(red: 1.0, green: 0.98, blue: 0.92))
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [Color(red: 1.0, green: 0.25, blue: 0.85),
+                                    Color(red: 0.15, green: 0.85, blue: 0.95)],
+                           startPoint: .leading, endPoint: .trailing)
+                .frame(height: 4)
+        }
     }
 
     private var statsBar: some View {
@@ -98,7 +107,7 @@ struct ContentView: View {
                 .frame(width: 240)
         }
         .font(.callout.weight(.semibold))
-        .foregroundColor(.secondary)
+        .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
         .padding(.horizontal, 18).padding(.vertical, 8)
         .background(Color(red: 1.0, green: 0.98, blue: 0.92))
     }
@@ -121,7 +130,7 @@ struct ContentView: View {
                             .font(.title2.weight(.bold))
                         Text("Add an app, add a profile with its password, then come back and prove you remember it. The password itself is never stored, only a hash that can check your answer.")
                             .multilineTextAlignment(.center)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
                             .frame(maxWidth: 480)
                         Button("Add your first app") { showAddApp = true }
                             .buttonStyle(.borderedProminent)
@@ -134,6 +143,8 @@ struct ContentView: View {
                 }
             }
             .padding(18)
+            .frame(maxWidth: 780)
+            .frame(maxWidth: .infinity)
         }
         .background(Color(red: 1.0, green: 0.98, blue: 0.92))
     }
@@ -145,9 +156,9 @@ struct ContentView: View {
             HStack(spacing: 12) {
                 Circle().fill(color).frame(width: 26, height: 26)
                     .overlay(Circle().stroke(.black.opacity(0.15), lineWidth: 1))
-                Text(app.name).font(.title3.weight(.bold))
+                Text(app.name).font(.title3.weight(.bold)).foregroundColor(Color(red: 0.09, green: 0.09, blue: 0.20))
                 Text("\(app.profiles.count) profile\(app.profiles.count == 1 ? "" : "s")")
-                    .foregroundColor(.secondary)
+                    .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
                 let due = app.profiles.filter { $0.isDue }.count
                 if due > 0 {
                     Text("\(due) due")
@@ -171,20 +182,20 @@ struct ContentView: View {
                 Divider()
                 if app.profiles.isEmpty {
                     Text("No profiles yet. Add one and set its password.")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
                         .padding(14)
                 }
                 ForEach(app.profiles) { profile in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(profile.name).font(.body.weight(.semibold))
+                            Text(profile.name).font(.body.weight(.semibold)).foregroundColor(Color(red: 0.09, green: 0.09, blue: 0.20))
                             if !profile.email.isEmpty {
-                                Text(profile.email).font(.callout).foregroundColor(.secondary)
+                                Text(profile.email).font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
                             }
                         }
                         Spacer()
                         Text("streak \(profile.streak) · \(profile.dueLabel)")
-                            .font(.callout).foregroundColor(.secondary)
+                            .font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
                         Button("Test me") {
                             testTarget = Store.Target(app: app, profile: profile)
                         }
@@ -206,9 +217,10 @@ struct ContentView: View {
             }
         }
         .background(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.black.opacity(0.08), lineWidth: 1))
-        .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18)
+            .stroke(Color(red: 0.09, green: 0.09, blue: 0.20), lineWidth: 2.5))
+        .shadow(color: color, radius: 0, x: 5, y: 5)
     }
 }
 
@@ -267,7 +279,7 @@ struct AddProfileSheet: View {
                 Text("Passwords do not match.").foregroundColor(.red).font(.callout)
             }
             Text("Only a salted hash is stored. Memoriatus can check your memory later, but it can never show you this password. If you forget it for good, reset it at \(app.name) and update the profile by deleting and re-adding it.")
-                .font(.callout).foregroundColor(.secondary)
+                .font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }
@@ -310,10 +322,10 @@ struct TestSheet: View {
             Text(target.app.name).font(.title.weight(.black))
             Text(target.profile.name).font(.title3)
             if !target.profile.email.isEmpty {
-                Text(target.profile.email).foregroundColor(.secondary)
+                Text(target.profile.email).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
             }
             Text("Type the password from memory.")
-                .foregroundColor(.secondary)
+                .foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
             SecureField("Password", text: $answer)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 320)
@@ -380,7 +392,7 @@ struct EditProfileSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("New password for \(target.profile.name)").font(.title2.weight(.bold))
             Text("Use this after resetting the password at \(target.app.name). The streak resets, since it is a new password to learn.")
-                .font(.callout).foregroundColor(.secondary)
+                .font(.callout).foregroundColor(Color(red: 0.35, green: 0.35, blue: 0.42))
             SecureField("New password", text: $password).textFieldStyle(.roundedBorder)
             SecureField("New password again", text: $confirm).textFieldStyle(.roundedBorder)
             if !confirm.isEmpty && password != confirm {
