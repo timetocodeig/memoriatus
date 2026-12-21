@@ -23,7 +23,7 @@ final class Store: ObservableObject {
         let url = vaultURL
         Task.detached(priority: .userInitiated) { [weak self] in
             var loaded: Vault? = nil
-            var error: String? = nil
+            var failure: String? = nil
             if FileManager.default.fileExists(atPath: url.path) {
                 do {
                     let combined = try Data(contentsOf: url)
@@ -33,13 +33,13 @@ final class Store: ObservableObject {
                     loaded = try decoder.decode(Vault.self, from: plain)
                 } catch {
                     // Never overwrite a vault we could not read.
-                    error = "Your vault could not be decrypted on this Mac. Nothing was changed. (\(error.localizedDescription))"
+                    failure = "Your vault could not be decrypted on this Mac. Nothing was changed. (\(error.localizedDescription))"
                 }
             }
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 if let loaded { self.vault = loaded }
-                self.loadError = error
+                self.loadError = failure
                 self.isLoaded = true
             }
         }
