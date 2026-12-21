@@ -45,8 +45,14 @@ Every push builds the app on GitHub Actions and publishes
 `Memoriatus.dmg` to the [latest release](https://github.com/timetocodeig/memoriatus/releases/latest).
 Download the DMG, open it, and
 drag `Memoriatus` into the Applications folder shown next to it.
-First launch: right-click the app and choose **Open** (it is ad-hoc
-signed, not notarized, so macOS asks once). No commands needed.
+
+First launch: macOS will say it could not verify the app is free of
+malware. That is Gatekeeper, not a detection: the app is ad-hoc signed
+and not notarized (see SIGNING.md). Click **Done**, then open
+**System Settings → Privacy & Security**, scroll down, and click
+**Open Anyway**, then **Open**. macOS saves that as an exception, so
+every later launch is a normal double-click. You only do this once per
+install. No commands needed.
 
 ## Build from source
 

@@ -21,7 +21,7 @@ cat > "$BUILD_DIR/$APP_NAME.app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleDisplayName</key><string>Memoriatus</string>
     <key>CFBundleIdentifier</key><string>com.memoriatus.app</string>
     <key>CFBundleVersion</key><string>1</string>
-    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleShortVersionString</key><string>0.1.1</string>
     <key>CFBundleExecutable</key><string>Memoriatus</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
@@ -38,7 +38,13 @@ swiftc -O \
     Sources/*.swift \
     -o "$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME"
 
-codesign --force --deep --sign - "$BUILD_DIR/$APP_NAME.app"
+if [ -n "${MEMORIATUS_SIGN_IDENTITY:-}" ]; then
+    # Developer ID signing with hardened runtime, ready for notarization.
+    codesign --force --deep --options runtime --timestamp \
+        --sign "$MEMORIATUS_SIGN_IDENTITY" "$BUILD_DIR/$APP_NAME.app"
+else
+    codesign --force --deep --sign - "$BUILD_DIR/$APP_NAME.app"
+fi
 
 mkdir -p "$(dirname "$DEST")"
 rm -rf "$DEST"
