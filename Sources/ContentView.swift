@@ -1,13 +1,7 @@
 import SwiftUI
 
-enum Mode: String, CaseIterable {
-    case classic = "Classic"
-    case palace = "Memory Palace"
-}
-
 struct ContentView: View {
     @EnvironmentObject var store: Store
-    @State private var mode: Mode = .classic
     @State private var expanded: Set<UUID> = []
     @State private var showAddApp = false
     @State private var addProfileApp: AppEntry? = nil
@@ -26,23 +20,8 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.red.opacity(0.15))
             }
-            if mode == .classic {
-                statsBar
-                classic
-            } else {
-                PalaceView { appID, profileID in
-                    testTarget = store.target(appID: appID, profileID: profileID)
-                }
-                .overlay(alignment: .bottom) {
-                    Text("W A S D to walk · drag to look · click a door to recall")
-                        .font(.callout.weight(.semibold))
-                        .padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(.black.opacity(0.55))
-                        .foregroundColor(.white)
-                        .clipShape(Capsule())
-                        .padding(.bottom, 14)
-                }
-            }
+            statsBar
+            classic
         }
         .frame(minWidth: 860, minHeight: 600)
         .preferredColorScheme(.dark)
@@ -73,11 +52,6 @@ struct ContentView: View {
                              Color(red: 0.98, green: 0.78, blue: 0.28)],
                     startPoint: .leading, endPoint: .trailing))
                 .shadow(color: Color(red: 0.92, green: 0.16, blue: 0.14).opacity(0.55), radius: 12)
-            Picker("", selection: $mode) {
-                ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 280)
             Spacer()
             Button("Test random") { testTarget = store.randomTarget(dueOnly: false) }
                 .keyboardShortcut("t", modifiers: .command)

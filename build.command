@@ -51,7 +51,7 @@ fi
 ARCH="$(uname -m)"
 swiftc -O -whole-module-optimization -Xlinker -dead_strip \
     -target "$ARCH-apple-macos13.0" \
-    -framework SwiftUI -framework SceneKit -framework AppKit \
+    -framework SwiftUI -framework AppKit \
     -framework CryptoKit -framework Security \
     Sources/*.swift \
     -o "$BUILD_DIR/$APP_NAME.app/Contents/MacOS/$APP_NAME"
